@@ -1,0 +1,7 @@
+__pycache__/
+data/
+raw/
+results/
+*.pkl
+*.pt
+*.pth
