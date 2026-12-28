@@ -1,7 +1,24 @@
-__pycache__/
+# Local datasets, experiments and model files
 data/
 raw/
 results/
 *.pkl
+*.npy
+*.npz
 *.pt
 *.pth
+*.ckpt
+*.dat
+*.hea
+*.zip
+*.log
+# Local environments and credentials
+.env
+.env.*
+*.key
+*.pem
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store

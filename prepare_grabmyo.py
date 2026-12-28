@@ -31,7 +31,9 @@ def read_record(path):
         raise ValueError(f"checksum mismatch: {path}")
     gain = np.array([float(re.match(r"[\d.eE+-]+", s[2]).group()) for s in signals])
     baseline = np.array([int(re.search(r"\((-?\d+)\)", s[2]).group(1)) for s in signals])
-    return (digital - baseline) / gain
+    signal = (digital - baseline) / gain
+    signal[digital == -32768] = np.nan  # WFDB format 16 missing sample
+    return signal
 
 
 def participant(root, p):
@@ -51,6 +53,12 @@ def main():
     parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args()
 
+    out = Path(args.out)
+    if not (Path(args.raw) / "Session1").is_dir():
+        parser.error("--raw must contain the Session1 directory")
+    if out.exists() and any(out.glob("*.pkl")):
+        parser.error(f"{out} already contains pickle files. Use a separate --out directory.")
+
     people = range(1, N_PARTICIPANTS + 1)
     with ProcessPoolExecutor(args.workers) as pool:
         x = np.concatenate(list(pool.map(participant, [args.raw] * len(people), people)))
@@ -58,7 +66,6 @@ def main():
     y = np.tile(np.repeat(np.arange(N_GESTURES, dtype=float), n_windows), N_PARTICIPANTS * N_TRIALS)
     x_train, x_test, y_train, y_test = train_test_split(x, y, test_size=0.25, random_state=0, stratify=y)
 
-    out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     for name, array in dict(x_train=x_train, x_test=x_test, state_train=y_train, state_test=y_test).items():
         with open(out / f"{name}.pkl", "wb") as f:

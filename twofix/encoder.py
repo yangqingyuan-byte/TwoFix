@@ -25,26 +25,28 @@ class Encoder(nn.Module):
             for c_in, c_out in zip(channels, channels[1:])
         )
 
-    def block_means(self, x):
-        """Mean over time of every channel, one tensor per block. x: (batch, time, variables)"""
+    def block_means(self, x, include_std=False):
+        """Per-block means and optional deviations for input (batch, time, variables)."""
         h = self.input_norm(x).transpose(1, 2)
-        means = []
+        means, deviations = [], []
         for block in self.blocks:
             h = block(h)
             means.append(h.mean(-1))
-        return means
+            if include_std:
+                deviations.append(h.std(-1))
+        return means + deviations
 
     def forward(self, x):
         return self.block_means(x)[-1]
 
     @torch.no_grad()
-    def features(self, x, batch_size=512):
-        """Concatenated means of all blocks for a numpy array of series."""
+    def features(self, x, batch_size=512, include_std=False):
+        """Block means, optionally followed by all temporal standard deviations."""
         device = next(self.parameters()).device
         parts = []
         for i in range(0, len(x), batch_size):
             batch = torch.as_tensor(x[i:i + batch_size], dtype=torch.float32, device=device)
-            parts.append(torch.cat(self.block_means(batch), 1))
+            parts.append(torch.cat(self.block_means(batch, include_std), 1))
         return torch.cat(parts).double()
 
 

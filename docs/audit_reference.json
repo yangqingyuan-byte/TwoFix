@@ -1,0 +1,23 @@
+{
+  "windows": 48160,
+  "exact_matches": {
+    "wfdb_vs_rebuilt": 48160,
+    "text_vs_tscil": 48160,
+    "wfdb_vs_tscil": 10
+  },
+  "max_abs_diff_mv": {
+    "wfdb_vs_rebuilt": 0.0,
+    "text_vs_tscil": 0.0,
+    "wfdb_vs_tscil": 5.5858998488712155
+  },
+  "changed_trials": 4815,
+  "trials_without_crlf": [
+    "session1_participant35_gesture9_trial7"
+  ],
+  "channel_checks_passed": {
+    "binary": 154112,
+    "text": 35
+  },
+  "median_window_rms_mv": 0.08789962823284606,
+  "rms_above_0_01_mv": 47903
+}

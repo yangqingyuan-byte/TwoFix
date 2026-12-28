@@ -1,4 +1,4 @@
-torch>=2.0
-numpy
-scipy          # only for prepare_grabmyo.py
-scikit-learn   # only for prepare_grabmyo.py
+torch==2.5.1
+numpy==1.26.4
+scipy==1.15.3
+scikit-learn==1.7.2
