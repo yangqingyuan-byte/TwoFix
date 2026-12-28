@@ -1,11 +1,13 @@
 """Task streams with two new classes per task, as in the TSCIL benchmark."""
-import pickle
+import hashlib
 import random
 from collections import namedtuple
 from pathlib import Path
 
 import numpy as np
 import torch
+
+from .arrays import load_array
 
 # name: (folder, number of classes, number of leading classes left out)
 DATASETS = {
@@ -28,20 +30,45 @@ def set_seed(seed):
     torch.backends.cudnn.deterministic = True
 
 
-def _read(path):
-    with open(path, "rb") as f:
-        return np.asarray(pickle.load(f))
+# Prefix fingerprints catch accidentally interchanged files without hard-coding
+# the full output of a particular FFT implementation. The full check is separate.
+_PREFIXES = {
+    "train": {
+        "rebuilt": "053f25ea38d27cb2618429fba056e3c50736f2ad920776b38e160a121c789507",
+        "tscil": "5ec8d46f8f629aa2f64f7d9043ac5d8628544c99d6db042c93425cc601a1d51b",
+    },
+    "test": {
+        "rebuilt": "23588684aa54e4776800785bd929c4e8a49571a1ff1712ac6b5440c266fff472",
+        "tscil": "7bb7b3fc35fe0cc8ac89475fb8274e72c0f1161a2bc1773d202af7a74d3b116f",
+    },
+}
 
 
-def load_tasks(name, seed, root="data"):
+def check_grabmyo_version(x, split, expected):
+    digest = hashlib.sha256(np.ascontiguousarray(x[:512], dtype="<f8")).hexdigest()
+    for name, reference in _PREFIXES[split].items():
+        if digest == reference and name != expected:
+            raise ValueError(f"GRABMyo {split} matches {name}, expected {expected}. "
+                             "Check --data and --grabmyo-version.")
+
+
+def load_tasks(name, seed, root="data", grabmyo_version="rebuilt"):
     """Returns the class order and the list of tasks. Labels are positions in the class order.
 
     The seed determines the class order and the split of each class into 90 % training and 10 % validation series.
     """
     folder, n_classes, n_skip = DATASETS[name]
     path = Path(root) / folder
-    x_train, y_train = _read(path / "x_train.pkl"), _read(path / "state_train.pkl").squeeze()
-    x_test, y_test = _read(path / "x_test.pkl"), _read(path / "state_test.pkl").squeeze()
+    x_train, y_train = load_array(path / "x_train.pkl"), load_array(path / "state_train.pkl").squeeze()
+    x_test, y_test = load_array(path / "x_test.pkl"), load_array(path / "state_test.pkl").squeeze()
+
+    for split, x, y in (("train", x_train, y_train), ("test", x_test, y_test)):
+        if name == "grabmyo":
+            check_grabmyo_version(x, split, grabmyo_version)
+        if x.ndim != 3 or y.shape != (len(x),) or x.shape[1:] != x_train.shape[1:]:
+            raise ValueError(f"Invalid {split} array shapes {x.shape}, {y.shape} in {path}")
+        if not np.array_equal(np.unique(y), np.arange(n_classes)):
+            raise ValueError(f"Expected {n_classes} zero-based classes in {path} ({split})")
 
     set_seed(seed)
     order = np.arange(n_classes)

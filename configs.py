@@ -22,3 +22,11 @@ CONFIGS = {
         train=dict(width=128, layer_norm=True, versions=8, temperature=0.2, dropout=0.3, schedule="onecycle", lr=1e-3),
         encoder_view=_view(0.5, 0.0003, 0.7, 0), n_kernels=4000, kernel_view=_view(0.5, 0.01, 1, 1), weight=1),
 }
+
+
+# Appendix comparison. These settings were selected on the released windows.
+GRABMYO_TSCIL = dict(
+    train=dict(CONFIGS["grabmyo"]["train"], layer_norm=False),
+    encoder_view=_view(0.5, 0.0003, 0.7, 1), include_std=True,
+    n_kernels=4000, kernel_view=_view(0.5, 0.01, 1, 1), weight=4,
+)
